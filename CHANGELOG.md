@@ -3,6 +3,7 @@
 ## [Version 1.3] - {PR_MERGE_DATE}
 
 - Fall back to an HTTPS lookup in the IP details view when the ip-api.com request fails, for example where plain HTTP is blocked
+- Recognize the reserved IPv6 range 2001::/23, which some VPN interfaces use, instead of leaving its location unresolved
 
 ## [Version 1.2] - 2026-08-17
 
