@@ -75,7 +75,17 @@ export async function fetchIPDetails(ip: string): Promise<IPDetails> {
     throw new Error(payload.message ?? "The lookup service could not resolve this address");
   }
 
+  // For an address it knows nothing about, the service still reports success: blank names,
+  // coordinates 0, 0 and every flag false. None of that is worth showing as an answer.
+  if (!payload.country && !payload.isp && !payload.as) {
+    throw new Error("ip-api.com has no record of it");
+  }
+
   const details: IPDetails = { ...payload, ip: payload.query, provider: "ip-api.com" };
+  if (!payload.country) {
+    // The network is known but the place is not, so these are the same placeholder zeros.
+    details.lat = details.lon = details.offset = undefined;
+  }
   lookupCache.write(detailsKey(ip), details);
 
   return details;

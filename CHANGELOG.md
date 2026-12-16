@@ -4,6 +4,7 @@
 
 - Fall back to an HTTPS lookup in the IP details view when the ip-api.com request fails, for example where plain HTTP is blocked
 - Recognize the reserved IPv6 range 2001::/23, which some VPN interfaces use, instead of leaving its location unresolved
+- Say so when there is no record of an address, instead of showing a map of 0, 0
 
 ## [Version 1.2] - 2026-08-17
 
