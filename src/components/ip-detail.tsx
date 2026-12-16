@@ -79,6 +79,7 @@ function PublicMetadata({ details }: { details: IPDetails | undefined }) {
     details.lat !== undefined && details.lon !== undefined ? `${details.lat}, ${details.lon}` : undefined;
   const offset = formatUTCOffset(details.offset);
   const timezone = [details.timezone, offset && `(${offset})`].filter(Boolean).join(" ");
+  const provider = details.provider ?? "ip-api.com";
 
   return (
     <>
@@ -98,13 +99,18 @@ function PublicMetadata({ details }: { details: IPDetails | undefined }) {
       {details.asname && <Detail.Metadata.Label title="AS Name" text={details.asname} />}
       {details.reverse && <Detail.Metadata.Label title="Reverse DNS" text={details.reverse} />}
 
-      <Detail.Metadata.Separator />
-      <BooleanLabel title="Mobile Network" value={details.mobile} />
-      <BooleanLabel title="Proxy or VPN" value={details.proxy} />
-      <BooleanLabel title="Hosting Provider" value={details.hosting} />
+      {/* ipwho.is has no such flags, and a "No" there would be a made-up answer. */}
+      {provider === "ip-api.com" && (
+        <>
+          <Detail.Metadata.Separator />
+          <BooleanLabel title="Mobile Network" value={details.mobile} />
+          <BooleanLabel title="Proxy or VPN" value={details.proxy} />
+          <BooleanLabel title="Hosting Provider" value={details.hosting} />
+        </>
+      )}
 
       <Detail.Metadata.Separator />
-      <Detail.Metadata.Link title="Data Source" target="https://ip-api.com" text="ip-api.com" />
+      <Detail.Metadata.Link title="Data Source" target={`https://${provider}`} text={provider} />
     </>
   );
 }

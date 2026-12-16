@@ -1,5 +1,9 @@
 # IPCheck Changelog
 
+## [Version 1.3] - {PR_MERGE_DATE}
+
+- Fall back to an HTTPS lookup in the IP details view when the ip-api.com request fails, for example where plain HTTP is blocked
+
 ## [Version 1.2] - 2026-08-17
 
 - Add Windows support

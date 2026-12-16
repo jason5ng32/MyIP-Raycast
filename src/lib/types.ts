@@ -42,9 +42,11 @@ export interface GeoInfo {
 /** Geo lookup results, keyed by IP. */
 export type GeoMap = Record<string, GeoInfo>;
 
-/** The full ip-api.com record behind a single address. */
+/** The full record behind a single address. */
 export interface IPDetails {
   ip: string;
+  /** The service that answered. Absent on records cached before there was a fallback. */
+  provider?: "ip-api.com" | "ipwho.is";
   continent?: string;
   country?: string;
   countryCode?: string;
@@ -63,6 +65,7 @@ export interface IPDetails {
   as?: string;
   asname?: string;
   reverse?: string;
+  /** The three flags come from ip-api.com only. */
   mobile?: boolean;
   proxy?: boolean;
   hosting?: boolean;

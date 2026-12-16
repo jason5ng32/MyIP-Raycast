@@ -5,16 +5,8 @@ import { GeoInfo, GeoMap } from "./types";
 // ip-api.com's free tier is HTTP-only (TLS is paid). The list only needs city and country,
 // which ipwho.is serves over HTTPS without a key, so collected addresses never go out in
 // plaintext and a network observer cannot forge labels that we then cache and display.
-const GEO_ENDPOINT = "https://ipwho.is";
+export const GEO_ENDPOINT = "https://ipwho.is";
 const GEO_FIELDS = "success,ip,city,country,country_code";
-
-interface GeoResponse {
-  success?: unknown;
-  ip?: unknown;
-  city?: unknown;
-  country?: unknown;
-  country_code?: unknown;
-}
 
 export async function fetchGeo(ips: string[]): Promise<GeoMap> {
   const unique = [...new Set(ips)];
@@ -85,10 +77,14 @@ async function lookupGeo(ip: string): Promise<GeoInfo | undefined> {
     accept: "application/json",
   });
 
-  const item = parseGeoResponse(body, ip);
+  const item = parseIPWhoIs(body, ip);
   if (!item) return undefined;
 
-  const info = toGeoInfo(item);
+  const info = toGeoInfo({
+    city: optionalText(item.city),
+    country: optionalText(item.country),
+    countryCode: optionalCountryCode(item.country_code),
+  });
   if (!info.label) return undefined;
 
   // Always keyed by the address we asked about, never by a field from the payload.
@@ -96,10 +92,8 @@ async function lookupGeo(ip: string): Promise<GeoInfo | undefined> {
   return info;
 }
 
-function parseGeoResponse(
-  body: string,
-  requestedIp: string,
-): { city?: string; country?: string; countryCode?: string } | undefined {
+/** A successful ipwho.is record for the requested address; its fields are still unchecked. */
+export function parseIPWhoIs(body: string, requestedIp: string): Record<string, unknown> | undefined {
   let payload: unknown;
   try {
     payload = JSON.parse(body);
@@ -109,7 +103,7 @@ function parseGeoResponse(
 
   if (!payload || typeof payload !== "object") return undefined;
 
-  const item = payload as GeoResponse;
+  const item = payload as Record<string, unknown>;
   if (item.success !== true || typeof item.ip !== "string") return undefined;
 
   // Drop replies whose identity does not match the address we requested — otherwise a
@@ -117,14 +111,10 @@ function parseGeoResponse(
   // using someone else's record.
   if (item.ip.toLowerCase() !== requestedIp.toLowerCase()) return undefined;
 
-  return {
-    city: optionalText(item.city),
-    country: optionalText(item.country),
-    countryCode: optionalCountryCode(item.country_code),
-  };
+  return item;
 }
 
-function optionalText(value: unknown): string | undefined {
+export function optionalText(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length > 80) return undefined;
   if ([...value].some((char) => char.charCodeAt(0) < 32)) return undefined;
 
@@ -132,7 +122,7 @@ function optionalText(value: unknown): string | undefined {
   return text || undefined;
 }
 
-function optionalCountryCode(value: unknown): string | undefined {
+export function optionalCountryCode(value: unknown): string | undefined {
   if (typeof value !== "string" || !/^[A-Za-z]{2}$/.test(value)) return undefined;
   return value.toUpperCase();
 }
