@@ -3,7 +3,8 @@ import { showFailureToast, useCachedPromise } from "@raycast/utils";
 import { IPCHECK_URL } from "../lib/constants";
 import { countryCodeToFlagEmoji } from "../lib/geo";
 import { fetchIPDetails, formatUTCOffset } from "../lib/ip-details";
-import { MAP_ATTRIBUTION, staticMapURL } from "../lib/map";
+import { requestPNG } from "../lib/http";
+import { MAP_ATTRIBUTION, MAP_PLACEHOLDER, staticMapURL } from "../lib/map";
 import { IPDetails } from "../lib/types";
 import { describeReservedIP, isIPv6, isValidIP } from "../lib/valid-ip";
 
@@ -22,13 +23,36 @@ export function IPDetailView({ ip, source }: { ip: string; source?: string }) {
   });
 
   const details = lookupAllowed ? data : undefined;
+
+  const mapURL =
+    details?.lat !== undefined && details.lon !== undefined ? staticMapURL(details.lat, details.lon) : undefined;
+  const map = useCachedPromise(requestPNG, [mapURL ?? ""], {
+    execute: mapURL !== undefined,
+    // The map is decoration: without it the view is still complete, so no toast.
+    onError: () => {},
+  });
+
+  function refresh() {
+    revalidate();
+    if (mapURL && map.error) map.revalidate();
+  }
+
   const family = isIPv6(ip) ? "IPv6" : "IPv4";
 
   return (
     <Detail
-      isLoading={isLoading}
+      isLoading={isLoading || map.isLoading}
       navigationTitle={ip}
-      markdown={buildMarkdown({ ip, family, source, reserved, error, details })}
+      markdown={buildMarkdown({
+        ip,
+        family,
+        source,
+        reserved,
+        error,
+        details,
+        mapImage: mapURL && map.data,
+        mapFailed: map.error !== undefined,
+      })}
       metadata={
         <Detail.Metadata>
           <Detail.Metadata.Label title="IP Address" text={ip} icon={Icon.Globe} />
@@ -58,7 +82,7 @@ export function IPDetailView({ ip, source }: { ip: string; source?: string }) {
             <Action
               title="Refresh"
               icon={Icon.ArrowClockwise}
-              onAction={revalidate}
+              onAction={refresh}
               shortcut={Keyboard.Shortcut.Common.Refresh}
             />
           )}
@@ -136,6 +160,8 @@ function buildMarkdown({
   reserved,
   error,
   details,
+  mapImage,
+  mapFailed,
 }: {
   ip: string;
   family: string;
@@ -143,6 +169,8 @@ function buildMarkdown({
   reserved?: string;
   error?: Error;
   details?: IPDetails;
+  mapImage?: string;
+  mapFailed: boolean;
 }): string {
   const lines = [`# ${ip}`];
 
@@ -167,7 +195,8 @@ function buildMarkdown({
   }
 
   if (!details) {
-    lines.push("Looking up this address…");
+    // The same shape as the finished view — place, network, map — so it fills in without moving.
+    lines.push("## Looking up…", "&nbsp;", `![](${MAP_PLACEHOLDER})`);
     return lines.join("\n\n");
   }
 
@@ -182,7 +211,11 @@ function buildMarkdown({
 
   // The map fills what is otherwise a lot of empty space under the heading.
   if (details.lat !== undefined && details.lon !== undefined) {
-    lines.push(`![${place || ip}](${staticMapURL(details.lat, details.lon)})`, `_${MAP_ATTRIBUTION}._`);
+    if (mapImage) {
+      lines.push(`![${place || ip}](${mapImage})`, `_${MAP_ATTRIBUTION}._`);
+    } else if (!mapFailed) {
+      lines.push(`![](${MAP_PLACEHOLDER})`);
+    }
   }
 
   return lines.join("\n\n");
