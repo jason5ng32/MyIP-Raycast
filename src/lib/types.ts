@@ -33,6 +33,8 @@ export interface GeoInfo {
   flag: string;
   /** "City, Country" */
   place: string;
+  /** Absent when the lookup had none, and on records cached before it was kept. */
+  city?: string;
   /** "City, Country 🇺🇸" — ready to display. */
   label: string;
   /** ISO 3166-1 alpha-2, when the lookup returned a usable code. */

@@ -1,7 +1,8 @@
 # IPCheck Changelog
 
-## [Version 1.3] - {PR_MERGE_DATE}
+## [Version 2.0] - {PR_MERGE_DATE}
 
+- Add a My IP widget for Root Search: your IP in large type or several in a list, with the flag and city of each, a choice of which source comes first, and an option to hide the addresses
 - Fall back to an HTTPS lookup in the IP details view when the ip-api.com request fails, for example where plain HTTP is blocked
 - Recognize the reserved IPv6 range 2001::/23, which some VPN interfaces use, instead of leaving its location unresolved
 - Say so when there is no record of an address, instead of showing a map of 0, 0

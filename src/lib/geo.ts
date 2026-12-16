@@ -1,6 +1,6 @@
 import { lookupCache } from "./cache";
 import { requestText } from "./http";
-import { GeoInfo, GeoMap } from "./types";
+import { GeoInfo, GeoMap, IPEntry } from "./types";
 
 // ip-api.com's free tier is HTTP-only (TLS is paid). The list only needs city and country,
 // which ipwho.is serves over HTTPS without a key, so collected addresses never go out in
@@ -54,6 +54,21 @@ export async function fetchGeo(ips: string[]): Promise<GeoMap> {
   }
 
   return results;
+}
+
+/**
+ * The looked-up location of an entry. If the source already reported a country over TLS (the
+ * Cloudflare / IPCheck.ing trace), a mismatched lookup is ignored — that is the last line of
+ * defense against a forged location sitting in the cache.
+ */
+export function trustedGeo(entry: IPEntry, geo: GeoMap | undefined): GeoInfo | undefined {
+  const info = geo?.[entry.ip];
+  return info && countriesAgree(entry.countryCode, info.countryCode) ? info : undefined;
+}
+
+function countriesAgree(traceCode: string | undefined, lookupCode: string | undefined): boolean {
+  if (!traceCode || !lookupCode) return true;
+  return traceCode.toUpperCase() === lookupCode.toUpperCase();
 }
 
 export function countryCodeToFlagEmoji(countryCode: string): string {
@@ -138,6 +153,7 @@ function toGeoInfo(item: { city?: string; country?: string; countryCode?: string
   return {
     flag,
     place,
+    city: item.city,
     label: [place, flag].filter(Boolean).join(" "),
     countryCode: item.countryCode,
   };
